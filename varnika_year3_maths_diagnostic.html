@@ -1,0 +1,581 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4ff; min-height: 100vh; }
+
+  #cover {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1a237e 0%, #283593 40%, #3949ab 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 2rem; text-align: center; color: white;
+  }
+  #cover .badge { background: rgba(255,255,255,0.15); border: 1.5px solid rgba(255,255,255,0.3); border-radius: 50px; padding: 6px 20px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 1.5rem; }
+  #cover h1 { font-size: 2.4rem; font-weight: 700; margin-bottom: 0.5rem; }
+  #cover h2 { font-size: 1.1rem; font-weight: 400; opacity: 0.8; margin-bottom: 2rem; }
+  #cover .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 2.5rem; width: 100%; max-width: 480px; }
+  #cover .info-card { background: rgba(255,255,255,0.12); border-radius: 12px; padding: 1rem; }
+  #cover .info-card .label { font-size: 11px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  #cover .info-card .value { font-size: 1rem; font-weight: 600; }
+  #cover .start-btn { background: #FFD600; color: #1a237e; border: none; padding: 14px 48px; border-radius: 50px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; box-shadow: 0 4px 20px rgba(255,214,0,0.4); }
+  #cover .start-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(255,214,0,0.5); }
+
+  #quiz-screen { display: none; min-height: 100vh; background: #f0f4ff; padding: 0; }
+
+  .quiz-header { background: #1a237e; color: white; padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .quiz-header .q-info { font-size: 13px; opacity: 0.8; }
+  .quiz-header .q-count { font-size: 1.1rem; font-weight: 700; }
+  .progress-bar-wrap { height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; width: 120px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: #FFD600; border-radius: 2px; transition: width 0.4s; }
+
+  .timer-circle { position: relative; width: 58px; height: 58px; }
+  .timer-circle svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); }
+  .timer-circle .timer-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 700; color: white; }
+  .timer-circle.warning .timer-text { color: #FFD600; }
+  .timer-circle.danger .timer-text { color: #ff5252; }
+
+  .quiz-body { padding: 1.5rem; max-width: 640px; margin: 0 auto; }
+
+  .topic-tag { display: inline-block; background: #e8eaf6; color: #3949ab; border-radius: 20px; padding: 4px 14px; font-size: 12px; font-weight: 600; margin-bottom: 1rem; }
+
+  .question-card { background: white; border-radius: 16px; padding: 1.5rem; box-shadow: 0 2px 12px rgba(26,35,126,0.08); margin-bottom: 1.2rem; }
+  .question-text { font-size: 1.15rem; font-weight: 600; color: #1a237e; line-height: 1.5; }
+
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .option-btn { background: white; border: 2px solid #e0e7ff; border-radius: 12px; padding: 14px 18px; font-size: 1rem; cursor: pointer; transition: all 0.2s; text-align: left; color: #333; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+  .option-btn:hover:not(:disabled) { border-color: #3949ab; background: #e8eaf6; transform: translateY(-1px); }
+  .option-btn.selected-correct { background: #e8f5e9; border-color: #43a047; color: #1b5e20; }
+  .option-btn.selected-wrong { background: #ffebee; border-color: #e53935; color: #b71c1c; }
+  .option-btn.correct-answer { background: #e8f5e9; border-color: #43a047; color: #1b5e20; }
+  .option-btn:disabled { cursor: default; }
+  .option-label { width: 28px; height: 28px; border-radius: 50%; background: #e8eaf6; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; color: #3949ab; }
+  .option-btn.selected-correct .option-label { background: #43a047; color: white; }
+  .option-btn.selected-wrong .option-label { background: #e53935; color: white; }
+  .option-btn.correct-answer .option-label { background: #43a047; color: white; }
+
+  .feedback-bar { padding: 10px 16px; border-radius: 10px; margin-top: 1rem; font-size: 14px; font-weight: 600; }
+  .feedback-bar.correct { background: #e8f5e9; color: #1b5e20; }
+  .feedback-bar.wrong { background: #ffebee; color: #b71c1c; }
+  .feedback-bar.timeout { background: #fff8e1; color: #e65100; }
+
+  .nav-row { display: flex; justify-content: flex-end; margin-top: 1.2rem; }
+  .next-btn { background: #1a237e; color: white; border: none; padding: 12px 32px; border-radius: 50px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .next-btn:hover { background: #283593; transform: translateY(-1px); }
+
+  /* RESULTS */
+  #results-screen { display: none; background: #f0f4ff; min-height: 100vh; padding: 2rem 1rem 4rem; }
+  .results-header { text-align: center; margin-bottom: 2rem; }
+  .results-header h1 { font-size: 1.8rem; font-weight: 700; color: #1a237e; margin-bottom: 0.3rem; }
+  .results-header p { color: #5c6bc0; font-size: 1rem; }
+
+  .score-hero { background: linear-gradient(135deg, #1a237e, #3949ab); color: white; border-radius: 20px; padding: 2rem; text-align: center; margin-bottom: 2rem; box-shadow: 0 8px 32px rgba(26,35,126,0.2); }
+  .score-big { font-size: 4rem; font-weight: 800; line-height: 1; }
+  .score-label { font-size: 1rem; opacity: 0.8; margin-top: 0.3rem; }
+  .score-badges { display: flex; justify-content: center; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; }
+  .score-badge { background: rgba(255,255,255,0.15); border-radius: 10px; padding: 10px 18px; text-align: center; }
+  .score-badge .val { font-size: 1.4rem; font-weight: 700; }
+  .score-badge .lbl { font-size: 11px; opacity: 0.7; margin-top: 2px; }
+
+  .section-title { font-size: 1.1rem; font-weight: 700; color: #1a237e; margin: 1.5rem 0 0.75rem; padding-left: 4px; border-left: 4px solid #3949ab; }
+
+  .topic-card { background: white; border-radius: 14px; padding: 1rem 1.2rem; margin-bottom: 0.75rem; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; align-items: center; gap: 12px; }
+  .topic-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+  .topic-icon.strong { background: #e8f5e9; }
+  .topic-icon.weak { background: #ffebee; }
+  .topic-icon.average { background: #fff8e1; }
+  .topic-info { flex: 1; }
+  .topic-name { font-size: 14px; font-weight: 600; color: #1a237e; margin-bottom: 4px; }
+  .topic-bar-wrap { height: 8px; background: #e8eaf6; border-radius: 4px; overflow: hidden; }
+  .topic-bar-fill { height: 100%; border-radius: 4px; }
+  .topic-bar-fill.strong { background: #43a047; }
+  .topic-bar-fill.weak { background: #e53935; }
+  .topic-bar-fill.average { background: #ffa000; }
+  .topic-pct { font-size: 13px; font-weight: 700; flex-shrink: 0; margin-left: 8px; }
+  .topic-pct.strong { color: #2e7d32; }
+  .topic-pct.weak { color: #c62828; }
+  .topic-pct.average { color: #e65100; }
+
+  .curriculum-box { background: white; border-radius: 16px; padding: 1.4rem; margin-bottom: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+  .curriculum-box h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.75rem; }
+  .curriculum-box h3.strong { color: #2e7d32; }
+  .curriculum-box h3.weak { color: #c62828; }
+  .curriculum-box h3.average { color: #e65100; }
+  .curriculum-box ul { padding-left: 1.2rem; }
+  .curriculum-box ul li { font-size: 13.5px; color: #444; margin-bottom: 5px; line-height: 1.4; }
+
+  .question-review { background: white; border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 0.6rem; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+  .qr-top { display: flex; align-items: flex-start; gap: 10px; }
+  .qr-dot { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: white; font-weight: 700; }
+  .qr-dot.c { background: #43a047; }
+  .qr-dot.w { background: #e53935; }
+  .qr-dot.t { background: #ffa000; color: #333; }
+  .qr-text { font-size: 13px; color: #333; }
+  .qr-answer { font-size: 12px; color: #666; margin-top: 4px; padding-left: 32px; }
+
+  .print-btn { background: #1a237e; color: white; border: none; padding: 14px 40px; border-radius: 50px; font-size: 1rem; font-weight: 600; cursor: pointer; display: block; margin: 2rem auto 0; }
+  .print-btn:hover { background: #283593; }
+
+  @media print {
+    body { background: white; }
+    .print-btn { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div id="cover">
+  <div class="badge">🇦🇺 Australia — Selective Entry</div>
+  <h1>Maths Diagnostic Test</h1>
+  <h2>Concept Clarity Assessment — Year 3</h2>
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="label">Student</div>
+      <div class="value">Varnika</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Questions</div>
+      <div class="value">50 Qs</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Time/Q</div>
+      <div class="value">45 sec</div>
+    </div>
+  </div>
+  <button class="start-btn" onclick="startQuiz()">▶ Start Test</button>
+</div>
+
+<!-- QUIZ SCREEN -->
+<div id="quiz-screen">
+  <div class="quiz-header">
+    <div>
+      <div class="q-info">Question</div>
+      <div class="q-count" id="q-counter">1 / 50</div>
+    </div>
+    <div style="flex:1; padding: 0 1rem;">
+      <div class="q-info" id="q-topic-header" style="margin-bottom:4px;">Topic</div>
+      <div class="progress-bar-wrap" style="width:100%;">
+        <div class="progress-bar-fill" id="progress-fill" style="width:2%;"></div>
+      </div>
+    </div>
+    <div class="timer-circle" id="timer-circle">
+      <svg width="58" height="58" viewBox="0 0 58 58">
+        <circle cx="29" cy="29" r="25" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="4"/>
+        <circle id="timer-ring" cx="29" cy="29" r="25" fill="none" stroke="#FFD600" stroke-width="4"
+          stroke-dasharray="157" stroke-dashoffset="0" stroke-linecap="round"/>
+      </svg>
+      <div class="timer-text" id="timer-text">45</div>
+    </div>
+  </div>
+
+  <div class="quiz-body">
+    <div class="topic-tag" id="topic-display"></div>
+    <div class="question-card">
+      <div class="question-text" id="question-text"></div>
+    </div>
+    <div class="options-grid" id="options-grid"></div>
+    <div class="feedback-bar" id="feedback-bar" style="display:none;"></div>
+    <div class="nav-row">
+      <button class="next-btn" id="next-btn" style="display:none;" onclick="nextQuestion()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS SCREEN -->
+<div id="results-screen">
+  <div class="results-header">
+    <h1>📊 Diagnostic Report</h1>
+    <p>Varnika · Year 3 · Maths Concept Clarity</p>
+  </div>
+
+  <div class="score-hero">
+    <div class="score-big" id="score-pct">0%</div>
+    <div class="score-label">Overall Score</div>
+    <div class="score-badges">
+      <div class="score-badge"><div class="val" id="r-correct">0</div><div class="lbl">Correct</div></div>
+      <div class="score-badge"><div class="val" id="r-wrong">0</div><div class="lbl">Wrong</div></div>
+      <div class="score-badge"><div class="val" id="r-timeout">0</div><div class="lbl">Time Out</div></div>
+      <div class="score-badge"><div class="val" id="r-grade">-</div><div class="lbl">Grade</div></div>
+    </div>
+  </div>
+
+  <div class="section-title">💪 Strong Topics (≥70%)</div>
+  <div id="strong-topics"></div>
+
+  <div class="section-title">⚠️ Needs Work (40–69%)</div>
+  <div id="average-topics"></div>
+
+  <div class="section-title">🔴 Weak Topics (below 40%)</div>
+  <div id="weak-topics"></div>
+
+  <div class="section-title">📋 Curriculum Recommendations</div>
+  <div id="curriculum-recs"></div>
+
+  <div class="section-title">📝 Question-by-Question Review</div>
+  <div id="q-review"></div>
+
+  <button class="print-btn" onclick="window.print()">🖨️ Print / Save as PDF</button>
+</div>
+
+<script>
+const QUESTIONS = [
+  // NUMBER & PLACE VALUE (10 questions)
+  { topic: "Number & Place Value", q: "What is the value of the digit 7 in 3,742?", opts: ["7", "70", "700", "7,000"], ans: 2 },
+  { topic: "Number & Place Value", q: "Which number is 100 more than 4,856?", opts: ["4,756", "4,956", "4,866", "5,856"], ans: 1 },
+  { topic: "Number & Place Value", q: "Write 5,309 in words:", opts: ["Five thousand thirty-nine", "Five hundred and nine", "Five thousand three hundred and nine", "Five thousand and thirty-nine"], ans: 2 },
+  { topic: "Number & Place Value", q: "What is 3 thousands + 6 hundreds + 4 tens + 8 ones?", opts: ["3,468", "3,648", "3,684", "3,486"], ans: 1 },
+  { topic: "Number & Place Value", q: "Order from smallest to largest: 4,521  4,125  4,512  4,152", opts: ["4,125 → 4,152 → 4,512 → 4,521", "4,521 → 4,512 → 4,152 → 4,125", "4,125 → 4,512 → 4,152 → 4,521", "4,152 → 4,125 → 4,521 → 4,512"], ans: 0 },
+  { topic: "Number & Place Value", q: "Which is the largest? 6,050  6,500  6,005  6,505", opts: ["6,050", "6,500", "6,005", "6,505"], ans: 3 },
+  { topic: "Number & Place Value", q: "What is 1,000 less than 7,230?", opts: ["6,230", "7,130", "6,330", "7,200"], ans: 0 },
+  { topic: "Number & Place Value", q: "Round 3,764 to the nearest hundred:", opts: ["3,700", "3,800", "4,000", "3,760"], ans: 1 },
+  { topic: "Number & Place Value", q: "Which digit is in the tens place in 8,463?", opts: ["8", "4", "6", "3"], ans: 2 },
+  { topic: "Number & Place Value", q: "What is the number halfway between 4,000 and 5,000?", opts: ["4,005", "4,500", "4,050", "4,550"], ans: 1 },
+
+  // ADDITION & SUBTRACTION (8 questions)
+  { topic: "Addition & Subtraction", q: "256 + 389 = ?", opts: ["635", "645", "625", "655"], ans: 1 },
+  { topic: "Addition & Subtraction", q: "703 − 268 = ?", opts: ["425", "445", "435", "415"], ans: 2 },
+  { topic: "Addition & Subtraction", q: "What is the missing number? 485 + ___ = 800", opts: ["315", "325", "305", "385"], ans: 0 },
+  { topic: "Addition & Subtraction", q: "A shop sold 1,240 items in January and 876 in February. How many items in total?", opts: ["2,016", "2,106", "2,116", "2,006"], ans: 2 },
+  { topic: "Addition & Subtraction", q: "4,500 − 1,375 = ?", opts: ["3,125", "3,225", "3,115", "3,135"], ans: 0 },
+  { topic: "Addition & Subtraction", q: "The sum of 567, 234 and 109 is:", opts: ["910", "900", "920", "930"], ans: 0 },
+  { topic: "Addition & Subtraction", q: "Which pair has a difference of 450?", opts: ["900 and 550", "800 and 250", "750 and 300", "650 and 200"], ans: 2 },
+  { topic: "Addition & Subtraction", q: "Estimate 398 + 503 by rounding each to the nearest hundred:", opts: ["800", "900", "1,000", "700"], ans: 1 },
+
+  // MULTIPLICATION & DIVISION (8 questions)
+  { topic: "Multiplication & Division", q: "7 × 8 = ?", opts: ["54", "56", "58", "52"], ans: 1 },
+  { topic: "Multiplication & Division", q: "72 ÷ 9 = ?", opts: ["7", "8", "9", "6"], ans: 1 },
+  { topic: "Multiplication & Division", q: "What is 6 × 9?", opts: ["54", "56", "48", "63"], ans: 0 },
+  { topic: "Multiplication & Division", q: "If 4 friends share 96 stickers equally, how many each?", opts: ["22", "24", "26", "28"], ans: 1 },
+  { topic: "Multiplication & Division", q: "12 × 5 = ?", opts: ["55", "60", "65", "70"], ans: 1 },
+  { topic: "Multiplication & Division", q: "There are 7 boxes with 8 crayons each. Total crayons?", opts: ["54", "56", "58", "63"], ans: 1 },
+  { topic: "Multiplication & Division", q: "What is 84 ÷ 4?", opts: ["19", "21", "24", "22"], ans: 1 },
+  { topic: "Multiplication & Division", q: "Which is the odd one out? (Not a multiple of 6)", opts: ["24", "42", "36", "48"], ans: 1 },
+
+  // FRACTIONS (6 questions)
+  { topic: "Fractions", q: "What fraction of the shape is shaded if 3 out of 8 parts are coloured?", opts: ["3/5", "3/8", "5/8", "1/3"], ans: 1 },
+  { topic: "Fractions", q: "Which fraction is equivalent to 1/2?", opts: ["2/5", "3/6", "4/10", "Both B and C"], ans: 3 },
+  { topic: "Fractions", q: "Order from smallest to largest: 3/4, 1/4, 2/4", opts: ["1/4, 2/4, 3/4", "3/4, 2/4, 1/4", "2/4, 1/4, 3/4", "1/4, 3/4, 2/4"], ans: 0 },
+  { topic: "Fractions", q: "1/2 + 1/4 = ?", opts: ["2/6", "3/4", "1/6", "2/4"], ans: 1 },
+  { topic: "Fractions", q: "What is 3/4 of 20?", opts: ["10", "12", "15", "18"], ans: 2 },
+  { topic: "Fractions", q: "Which fraction is greater than 1/2?", opts: ["2/5", "3/7", "4/6", "3/8"], ans: 2 },
+
+  // MEASUREMENT (6 questions)
+  { topic: "Measurement", q: "How many centimetres in 3.5 metres?", opts: ["305 cm", "350 cm", "3.5 cm", "35 cm"], ans: 1 },
+  { topic: "Measurement", q: "A bottle holds 750 mL. How many mL do 4 bottles hold?", opts: ["2,800 mL", "3,000 mL", "3,200 mL", "2,900 mL"], ans: 1 },
+  { topic: "Measurement", q: "What is the perimeter of a rectangle with length 8 cm and width 5 cm?", opts: ["26 cm", "40 cm", "13 cm", "30 cm"], ans: 0 },
+  { topic: "Measurement", q: "A film starts at 2:15 pm and runs for 1 hour 45 minutes. When does it end?", opts: ["3:45 pm", "4:00 pm", "4:15 pm", "3:60 pm"], ans: 1 },
+  { topic: "Measurement", q: "A bag of rice weighs 2 kg 500 g. How many grams is that?", opts: ["2,050 g", "2,500 g", "2,050 g", "25,000 g"], ans: 1 },
+  { topic: "Measurement", q: "What is the area of a square with side length 6 cm?", opts: ["12 cm²", "24 cm²", "36 cm²", "30 cm²"], ans: 2 },
+
+  // GEOMETRY (6 questions)
+  { topic: "Geometry", q: "How many sides does a hexagon have?", opts: ["5", "6", "7", "8"], ans: 1 },
+  { topic: "Geometry", q: "Which shape has exactly one pair of parallel sides?", opts: ["Rectangle", "Trapezium", "Rhombus", "Square"], ans: 1 },
+  { topic: "Geometry", q: "How many lines of symmetry does a square have?", opts: ["2", "3", "4", "1"], ans: 2 },
+  { topic: "Geometry", q: "A right angle is equal to:", opts: ["45°", "90°", "180°", "360°"], ans: 1 },
+  { topic: "Geometry", q: "Which of these is a 3D shape?", opts: ["Pentagon", "Rhombus", "Cylinder", "Trapezium"], ans: 2 },
+  { topic: "Geometry", q: "How many faces does a rectangular prism (cuboid) have?", opts: ["4", "5", "6", "8"], ans: 2 },
+
+  // DATA & GRAPHS (3 questions)
+  { topic: "Data & Graphs", q: "A bar graph shows: Mon=8, Tue=5, Wed=10, Thu=3. What is the total?", opts: ["24", "26", "28", "22"], ans: 1 },
+  { topic: "Data & Graphs", q: "Which type of graph is best for showing favourite colours in a class?", opts: ["Line graph", "Bar chart", "Scatter plot", "Flow chart"], ans: 1 },
+  { topic: "Data & Graphs", q: "If the range of a data set is 12 and the smallest value is 7, what is the largest?", opts: ["17", "19", "5", "21"], ans: 1 },
+
+  // PATTERNS & ALGEBRA (3 questions)
+  { topic: "Patterns & Algebra", q: "What is the next number in the pattern? 5, 10, 20, 40, ___", opts: ["60", "70", "80", "75"], ans: 2 },
+  { topic: "Patterns & Algebra", q: "If n + 7 = 15, what is n?", opts: ["6", "7", "8", "9"], ans: 2 },
+  { topic: "Patterns & Algebra", q: "Which rule describes this pattern: 3, 7, 11, 15, 19?", opts: ["×2 each time", "+3 each time", "+4 each time", "−2 each time"], ans: 2 },
+];
+
+const TOPIC_EMOJIS = {
+  "Number & Place Value": "🔢",
+  "Addition & Subtraction": "➕",
+  "Multiplication & Division": "✖️",
+  "Fractions": "½",
+  "Measurement": "📏",
+  "Geometry": "📐",
+  "Data & Graphs": "📊",
+  "Patterns & Algebra": "🔣"
+};
+
+let currentQ = 0;
+let userAnswers = [];
+let timerInterval = null;
+let timeLeft = 45;
+
+function startQuiz() {
+  document.getElementById('cover').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = QUESTIONS[currentQ];
+  document.getElementById('q-counter').textContent = `${currentQ + 1} / 50`;
+  document.getElementById('q-topic-header').textContent = q.topic;
+  document.getElementById('topic-display').textContent = `${TOPIC_EMOJIS[q.topic] || ''} ${q.topic}`;
+  document.getElementById('question-text').textContent = `Q${currentQ + 1}. ${q.q}`;
+  document.getElementById('feedback-bar').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+
+  const pct = ((currentQ + 1) / 50) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  const labels = ['A', 'B', 'C', 'D'];
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-label">${labels[i]}</span> ${opt}`;
+    btn.onclick = () => selectAnswer(i, btn);
+    grid.appendChild(btn);
+  });
+
+  startTimer();
+}
+
+function startTimer() {
+  timeLeft = 45;
+  updateTimerUI();
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerUI();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      handleTimeout();
+    }
+  }, 1000);
+}
+
+function updateTimerUI() {
+  const circle = document.getElementById('timer-circle');
+  const text = document.getElementById('timer-text');
+  const ring = document.getElementById('timer-ring');
+  text.textContent = timeLeft;
+  const circumference = 157;
+  const offset = circumference - (timeLeft / 45) * circumference;
+  ring.style.strokeDashoffset = offset;
+
+  circle.className = 'timer-circle';
+  if (timeLeft <= 10) { circle.classList.add('danger'); ring.style.stroke = '#ff5252'; }
+  else if (timeLeft <= 20) { circle.classList.add('warning'); ring.style.stroke = '#FFD600'; }
+  else { ring.style.stroke = '#FFD600'; }
+}
+
+function selectAnswer(idx, btn) {
+  clearInterval(timerInterval);
+  const q = QUESTIONS[currentQ];
+  const allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback-bar');
+  fb.style.display = 'block';
+
+  if (idx === q.ans) {
+    btn.classList.add('selected-correct');
+    fb.className = 'feedback-bar correct';
+    fb.textContent = '✅ Correct! Well done, Varnika!';
+    userAnswers.push({ q: currentQ, chosen: idx, correct: true, timeout: false });
+  } else {
+    btn.classList.add('selected-wrong');
+    allBtns[q.ans].classList.add('correct-answer');
+    fb.className = 'feedback-bar wrong';
+    fb.textContent = `❌ Not quite. The correct answer is: ${q.opts[q.ans]}`;
+    userAnswers.push({ q: currentQ, chosen: idx, correct: false, timeout: false });
+  }
+
+  document.getElementById('next-btn').style.display = 'inline-block';
+}
+
+function handleTimeout() {
+  const q = QUESTIONS[currentQ];
+  const allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(b => b.disabled = true);
+  allBtns[q.ans].classList.add('correct-answer');
+  const fb = document.getElementById('feedback-bar');
+  fb.style.display = 'block';
+  fb.className = 'feedback-bar timeout';
+  fb.textContent = `⏰ Time's up! Correct answer: ${q.opts[q.ans]}`;
+  userAnswers.push({ q: currentQ, chosen: -1, correct: false, timeout: true });
+  document.getElementById('next-btn').style.display = 'inline-block';
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= QUESTIONS.length) {
+    showResults();
+  } else {
+    showQuestion();
+  }
+}
+
+function showResults() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('results-screen').style.display = 'block';
+
+  const correct = userAnswers.filter(a => a.correct).length;
+  const wrong = userAnswers.filter(a => !a.correct && !a.timeout).length;
+  const timeout = userAnswers.filter(a => a.timeout).length;
+  const pct = Math.round((correct / 50) * 100);
+
+  document.getElementById('score-pct').textContent = pct + '%';
+  document.getElementById('r-correct').textContent = correct;
+  document.getElementById('r-wrong').textContent = wrong;
+  document.getElementById('r-timeout').textContent = timeout;
+
+  let grade = 'A+';
+  if (pct < 50) grade = 'D';
+  else if (pct < 60) grade = 'C';
+  else if (pct < 70) grade = 'B';
+  else if (pct < 80) grade = 'A';
+  else if (pct < 90) grade = 'A';
+  else grade = 'A+';
+  document.getElementById('r-grade').textContent = grade;
+
+  // Topic analysis
+  const topicMap = {};
+  QUESTIONS.forEach((q, i) => {
+    if (!topicMap[q.topic]) topicMap[q.topic] = { total: 0, correct: 0 };
+    topicMap[q.topic].total++;
+    if (userAnswers[i] && userAnswers[i].correct) topicMap[q.topic].correct++;
+  });
+
+  const topics = Object.entries(topicMap).map(([name, data]) => ({
+    name,
+    total: data.total,
+    correct: data.correct,
+    pct: Math.round((data.correct / data.total) * 100)
+  })).sort((a, b) => b.pct - a.pct);
+
+  const strong = topics.filter(t => t.pct >= 70);
+  const average = topics.filter(t => t.pct >= 40 && t.pct < 70);
+  const weak = topics.filter(t => t.pct < 40);
+
+  function renderTopics(arr, containerId, cls) {
+    const container = document.getElementById(containerId);
+    if (arr.length === 0) {
+      container.innerHTML = `<p style="color:#999;font-size:14px;padding:0.5rem 0;">None in this category.</p>`;
+      return;
+    }
+    arr.forEach(t => {
+      container.innerHTML += `
+        <div class="topic-card">
+          <div class="topic-icon ${cls}">${TOPIC_EMOJIS[t.name] || '📘'}</div>
+          <div class="topic-info">
+            <div class="topic-name">${t.name}</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+              <div class="topic-bar-wrap" style="flex:1">
+                <div class="topic-bar-fill ${cls}" style="width:${t.pct}%"></div>
+              </div>
+              <span class="topic-pct ${cls}">${t.pct}%</span>
+            </div>
+            <div style="font-size:12px;color:#888;margin-top:2px;">${t.correct} / ${t.total} correct</div>
+          </div>
+        </div>`;
+    });
+  }
+
+  renderTopics(strong, 'strong-topics', 'strong');
+  renderTopics(average, 'average-topics', 'average');
+  renderTopics(weak, 'weak-topics', 'weak');
+
+  // Curriculum recs
+  const recContainer = document.getElementById('curriculum-recs');
+
+  const recs = {
+    "Number & Place Value": {
+      strong: ["Extend to 5-digit numbers and ten-thousands place.", "Practice comparing and ordering 4-digit numbers with worded problems."],
+      average: ["Revisit value of digits with place value charts.", "Practice rounding to nearest 10, 100, and 1,000."],
+      weak: ["Start with 3-digit numbers, build to 4-digit.", "Use base-10 blocks; daily place value warm-ups."]
+    },
+    "Addition & Subtraction": {
+      strong: ["Introduce column addition/subtraction with 5-digit numbers.", "Word problems involving multiple operations."],
+      average: ["Practice carrying and borrowing systematically.", "Estimation and checking strategies."],
+      weak: ["Use number lines for addition/subtraction.", "Daily 10-minute timed drills on bridging through 10/100."]
+    },
+    "Multiplication & Division": {
+      strong: ["Extend times tables to 12×.", "Long multiplication 2-digit × 2-digit."],
+      average: ["Reinforce 6, 7, 8, 9 times tables.", "Introduce division with remainders."],
+      weak: ["Daily times table practice — start with 2, 5, 10.", "Use arrays and grouping models."]
+    },
+    "Fractions": {
+      strong: ["Mixed numbers and improper fractions.", "Adding fractions with unlike denominators."],
+      average: ["Equivalent fractions using diagrams.", "Unit fractions of a quantity."],
+      weak: ["Start with concrete materials — folding paper strips.", "Focus on halves, quarters, thirds using real objects."]
+    },
+    "Measurement": {
+      strong: ["Area and perimeter of irregular shapes.", "Converting between units (km, m, cm, mm)."],
+      average: ["Practice reading scales on rulers and measuring jugs.", "Real-life timing problems."],
+      weak: ["Hands-on measuring activities at home.", "Draw and measure objects; build time-reading fluency."]
+    },
+    "Geometry": {
+      strong: ["Explore angles — acute, obtuse, reflex.", "3D shape properties: faces, edges, vertices."],
+      average: ["Classify triangles and quadrilaterals by properties.", "Symmetry activities with mirrors."],
+      weak: ["Sort and name 2D and 3D shapes using physical shapes.", "Identify shapes in everyday objects."]
+    },
+    "Data & Graphs": {
+      strong: ["Mean, median, mode for simple data sets.", "Create and interpret line graphs."],
+      average: ["Read and draw bar graphs from real data.", "Discuss what graphs tell us — highest, lowest, difference."],
+      weak: ["Start by collecting simple class data and tallying.", "Interpret picture graphs and basic bar charts."]
+    },
+    "Patterns & Algebra": {
+      strong: ["Introduce two-step rules; create own patterns.", "Simple equations with two unknowns."],
+      average: ["Identify and extend number patterns clearly.", "Simple 'find the missing number' equations."],
+      weak: ["Use physical objects to make repeating patterns.", "Start with simple +/− patterns before multiplication rules."]
+    }
+  };
+
+  const allCats = [
+    { label: '💪 Strong — Extend Learning', cls: 'strong', arr: strong },
+    { label: '⚠️ Average — Consolidate', cls: 'average', arr: average },
+    { label: '🔴 Weak — Foundation Building', cls: 'weak', arr: weak }
+  ];
+
+  allCats.forEach(cat => {
+    if (cat.arr.length === 0) return;
+    const box = document.createElement('div');
+    box.className = 'curriculum-box';
+    let html = `<h3 class="${cat.cls}">${cat.label}</h3>`;
+    cat.arr.forEach(t => {
+      const tipType = cat.cls === 'strong' ? 'strong' : cat.cls === 'weak' ? 'weak' : 'average';
+      const tips = recs[t.name] ? recs[t.name][tipType] : [];
+      html += `<p style="font-size:14px;font-weight:700;color:#1a237e;margin:0.75rem 0 0.3rem;">${TOPIC_EMOJIS[t.name]} ${t.name} — ${t.pct}%</p><ul>`;
+      tips.forEach(tip => { html += `<li>${tip}</li>`; });
+      html += '</ul>';
+    });
+    box.innerHTML = html;
+    recContainer.appendChild(box);
+  });
+
+  // Q-by-Q review
+  const reviewContainer = document.getElementById('q-review');
+  QUESTIONS.forEach((q, i) => {
+    const a = userAnswers[i];
+    if (!a) return;
+    let dotClass = a.correct ? 'c' : a.timeout ? 't' : 'w';
+    let dotLabel = a.correct ? '✓' : a.timeout ? '⏰' : '✗';
+    let answerText = a.timeout
+      ? `Timed out. Correct: ${q.opts[q.ans]}`
+      : a.correct
+      ? `Correct: ${q.opts[q.ans]}`
+      : `You chose: ${q.opts[a.chosen]} | Correct: ${q.opts[q.ans]}`;
+
+    reviewContainer.innerHTML += `
+      <div class="question-review">
+        <div class="qr-top">
+          <div class="qr-dot ${dotClass}">${dotLabel}</div>
+          <div class="qr-text"><strong>Q${i+1}</strong> [${q.topic}] — ${q.q}</div>
+        </div>
+        <div class="qr-answer">${answerText}</div>
+      </div>`;
+  });
+
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
